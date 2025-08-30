@@ -1,31 +1,21 @@
-# Byte-compiled / optimized files
+# Python
 __pycache__/
-*.py[cod]
-*$py.class
+*.pyc
+*.pyo
+*.pyd
+*.pdb
 
-# Virtual environment
+# Virtual env
 .venv/
-venv/
-ENV/
 env/
+venv/
 
-# Distribution / packaging
+# Build/Dist
 build/
 dist/
-*.egg-info/
 *.spec
 
-# Logs
-*.log
-
-# IDE/editor settings
+# IDE
 .vscode/
 .idea/
 *.swp
-
-# Windows
-Thumbs.db
-desktop.ini
-
-# macOS
-.DS_Store

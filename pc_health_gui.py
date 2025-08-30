@@ -1,79 +1,67 @@
 import tkinter as tk
 from tkinter import ttk
 import psutil
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import time
 import threading
 
-def update_stats():
-    old_net = psutil.net_io_counters()
-    old_sent, old_recv = old_net.bytes_sent, old_net.bytes_recv
-
-    while True:
-        # CPU & Memory
-        cpu = psutil.cpu_percent(interval=1)
-        mem = psutil.virtual_memory().percent
-        disk = psutil.disk_usage("/").percent
-
-        # Network (calculate speed)
-        new_net = psutil.net_io_counters()
-        new_sent, new_recv = new_net.bytes_sent, new_net.bytes_recv
-        upload_speed = (new_sent - old_sent) / 1024  # KB/s
-        download_speed = (new_recv - old_recv) / 1024  # KB/s
-        old_sent, old_recv = new_sent, new_recv
-
-        # Uptime
-        uptime_seconds = time.time() - psutil.boot_time()
-        uptime_hours = int(uptime_seconds // 3600)
-
-        # Update GUI
-        cpu_bar['value'] = cpu
-        mem_bar['value'] = mem
-        disk_bar['value'] = disk
-
-        cpu_label.config(text=f"CPU Usage: {cpu}%")
-        mem_label.config(text=f"Memory Usage: {mem}%")
-        disk_label.config(text=f"Disk Usage: {disk}%")
-
-        net_label.config(
-            text=f"Upload: {upload_speed:.1f} KB/s | Download: {download_speed:.1f} KB/s"
-        )
-        uptime_label.config(text=f"Uptime: {uptime_hours} hrs")
-
-        time.sleep(1)
-
-# --- GUI Setup ---
+# Create the main window
 root = tk.Tk()
 root.title("PC Health Monitor")
-root.geometry("420x350")
-root.resizable(False, False)
+root.geometry("800x600")
 
-# CPU
-cpu_label = tk.Label(root, text="CPU Usage: 0%", font=("Segoe UI", 12))
-cpu_label.pack(pady=5)
-cpu_bar = ttk.Progressbar(root, length=350, mode="determinate")
-cpu_bar.pack()
+# Create a matplotlib figure
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.set_title("CPU & Memory Usage Over Time")
+ax.set_xlabel("Time (s)")
+ax.set_ylabel("Usage %")
 
-# Memory
-mem_label = tk.Label(root, text="Memory Usage: 0%", font=("Segoe UI", 12))
-mem_label.pack(pady=5)
-mem_bar = ttk.Progressbar(root, length=350, mode="determinate")
-mem_bar.pack()
+# Data lists
+time_data = []
+cpu_data = []
+mem_data = []
 
-# Disk
-disk_label = tk.Label(root, text="Disk Usage: 0%", font=("Segoe UI", 12))
-disk_label.pack(pady=5)
-disk_bar = ttk.Progressbar(root, length=350, mode="determinate")
-disk_bar.pack()
+# Plot lines
+cpu_line, = ax.plot([], [], label="CPU %", color="red")
+mem_line, = ax.plot([], [], label="Memory %", color="blue")
+ax.legend()
 
-# Network
-net_label = tk.Label(root, text="Upload: 0 KB/s | Download: 0 KB/s", font=("Segoe UI", 12))
-net_label.pack(pady=10)
+# Embed matplotlib figure in Tkinter
+canvas = FigureCanvasTkAgg(fig, master=root)
+canvas.get_tk_widget().pack(pady=20)
 
-# Uptime
-uptime_label = tk.Label(root, text="Uptime: 0 hrs", font=("Segoe UI", 12))
-uptime_label.pack(pady=10)
+# Update function
+start_time = time.time()
 
-# Run updates in background
-threading.Thread(target=update_stats, daemon=True).start()
+def update_graph():
+    while True:
+        current_time = round(time.time() - start_time, 1)
+        cpu_percent = psutil.cpu_percent()
+        mem_percent = psutil.virtual_memory().percent
 
+        # Append new values
+        time_data.append(current_time)
+        cpu_data.append(cpu_percent)
+        mem_data.append(mem_percent)
+
+        # Keep only last 50 points
+        time_data[:] = time_data[-50:]
+        cpu_data[:] = cpu_data[-50:]
+        mem_data[:] = mem_data[-50:]
+
+        # Update line data
+        cpu_line.set_data(time_data, cpu_data)
+        mem_line.set_data(time_data, mem_data)
+
+        ax.relim()
+        ax.autoscale_view()
+
+        canvas.draw()
+        time.sleep(1)
+
+# Run update in background thread
+threading.Thread(target=update_graph, daemon=True).start()
+
+# Run Tkinter loop
 root.mainloop()
